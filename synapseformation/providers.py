@@ -1634,8 +1634,14 @@ def _upload_task_fields(props: dict) -> dict:
     """The CurationTask fields an upload task sets, as Synapse's JSON."""
     task_properties = _without_nulls(props["task_properties"])
     # Pulumi keeps numbers as floats; Synapse wants integers.
-    for key in ["dataStorageLocationId", "runAsPrincipalId"]:
-        task_properties[key] = int(task_properties[key])
+    for key in [
+        "dataStorageLocationId",
+        "runAsPrincipalId",
+        "heartbeatSeconds",
+        "onErrorNotifyPrincipalId",
+    ]:
+        if key in task_properties:
+            task_properties[key] = int(task_properties[key])
     return {
         "projectId": props["project_id"],
         "dataType": props["data_type"],
@@ -1729,6 +1735,8 @@ class SynapseUploadTask(Resource):
         executor_id: str,
         run_as_principal_id: int,
         report_schema_id: Optional[str] = None,
+        heartbeat_seconds: Optional[int] = None,
+        on_error_notify_principal_id: Optional[int] = None,
         assignee_principal_id: Optional[pulumi.Input[str]] = None,
         next_task_template: Optional[dict[str, Any]] = None,
         opts: Optional[pulumi.ResourceOptions] = None,
@@ -1759,6 +1767,8 @@ class SynapseUploadTask(Resource):
                     "reportSchemaId": report_schema_id,
                     "executorId": executor_id,
                     "runAsPrincipalId": run_as_principal_id,
+                    "heartbeatSeconds": heartbeat_seconds,
+                    "onErrorNotifyPrincipalId": on_error_notify_principal_id,
                     "nextTaskTemplate": next_task,
                 },
             },

@@ -560,6 +560,13 @@ def test_upload_task_references_and_depends_on():
     assert sorted(specs["upload"].depends_on) == ["dest", "ds", "loc", "p", "sts"]
 
 
+def test_upload_task_accepts_heartbeat_and_error_contact():
+    config = _upload_with(heartbeat_seconds=2700, on_error_notify_principal_id=3481671)
+    specs = {s.logical_name: s for s in parse_template(config)}
+    assert specs["upload"].properties["heartbeat_seconds"] == 2700
+    assert specs["upload"].properties["on_error_notify_principal_id"] == 3481671
+
+
 def _upload_with(**props):
     """``upload_template`` with properties of the upload task set."""
     config = upload_template()
@@ -595,6 +602,18 @@ def _upload_with(**props):
         (
             _upload_with(run_as_principal_id=True),
             "run_as_principal_id: must be a numeric principal ID",
+        ),
+        (
+            _upload_with(on_error_notify_principal_id="3481671"),
+            "on_error_notify_principal_id: must be a numeric principal ID",
+        ),
+        (
+            _upload_with(heartbeat_seconds=0),
+            "heartbeat_seconds: must be a positive integer",
+        ),
+        (
+            _upload_with(heartbeat_seconds=True),
+            "heartbeat_seconds: must be a positive integer",
         ),
         (
             _upload_with(next_task_template={"data_type": "qc", "executor": "x"}),

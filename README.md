@@ -106,7 +106,7 @@ resources:
 | `schema_binding` | `resource`, `schema`, `enable_derived_annotations` |
 | `file_based_metadata_task` | `folder`, `curation_task_name`, `instructions`, `schema`, `enable_derived_annotations`, `entity_view_name`, `view_type_mask`, `column_order`, `assignee`, `authorization_mode` |
 | `record_based_metadata_task` | `folder`, `record_set_name`, `record_set_description`, `curation_task_name`, `upsert_keys`, `instructions`, `schema`, `bind_schema_to_record_set`, `enable_derived_annotations`, `column_order`, `assignee`, `authorization_mode` |
-| `upload_task` | `project`, `data_type`, `instructions`, `source_id`, `data_storage_location`, `data_folder`, `submissions_folder`, `report_folder`, `sidecar_schema_id`, `report_schema_id`, `executor_id`, `run_as_principal_id`, `assignee`, `next_task_template` (`data_type`, `executor_id`, `assignee`) |
+| `upload_task` | `project`, `data_type`, `instructions`, `source_id`, `data_storage_location`, `data_folder`, `submissions_folder`, `report_folder`, `sidecar_schema_id`, `report_schema_id`, `executor_id`, `run_as_principal_id`, `heartbeat_seconds`, `on_error_notify_principal_id`, `assignee`, `next_task_template` (`data_type`, `executor_id`, `assignee`) |
 
 ### References
 
@@ -219,6 +219,8 @@ See [`templates/storage_template.yaml`](templates/storage_template.yaml) for the
       report_schema_id: example.org-Report-1.0.0   # optional
       executor_id: rapid-intake
       run_as_principal_id: 3481671
+      heartbeat_seconds: 2700                      # optional
+      on_error_notify_principal_id: 3481671        # optional
       next_task_template:                          # optional
         data_type: "qc:${sourceId}:${batchId}"
         executor_id: cirro-qc
@@ -227,6 +229,7 @@ See [`templates/storage_template.yaml`](templates/storage_template.yaml) for the
 
 An `upload_task` is a curation task with Synapse's `UploadTaskProperties`: where a contributor's batches are stored and reported, the schema each sidecar must match, and the executor that registers each batch as the `run_as_principal_id` user.
 Synapse saves `run_as_principal_id` only from that user, so apply a template that sets it with that user's token.
+`heartbeat_seconds` is how long a run may go without a status report before Synapse marks it as needing attention, and `on_error_notify_principal_id` is the user or team Synapse messages when it does.
 `next_task_template` is the task Synapse creates and runs each time a run of this task completes with outcome SUCCEEDED.
 Synapse fills in `${sourceId}` and `${batchId}` in its `data_type`, so `synapseformation` sends them as written.
 Synapse cannot move a task to another project, so a new `project` deletes the old task before creating the new one; any other change, including a new `data_type`, updates the task in place.

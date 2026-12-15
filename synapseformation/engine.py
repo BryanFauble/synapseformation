@@ -90,7 +90,13 @@ REQUIRED_PROPERTIES = {
         "run_as_principal_id",
     ],
 }
-UPLOAD_TASK_OPTIONAL = {"report_schema_id", "assignee", "next_task_template"}
+UPLOAD_TASK_OPTIONAL = {
+    "report_schema_id",
+    "assignee",
+    "next_task_template",
+    "heartbeat_seconds",
+    "on_error_notify_principal_id",
+}
 RESOURCE_TYPES = set(REQUIRED_PROPERTIES)
 #: The properties of each type that may hold a ``!Ref`` ("[]" is any list index).
 REF_PROPERTIES = {
@@ -371,11 +377,13 @@ def _check_upload_task(props: dict, where: str) -> None:
     unknown = sorted(set(props) - allowed)
     if unknown:
         raise TemplateError(f"{where}: unknown properties {unknown}")
-    run_as = props["run_as_principal_id"]
-    if not isinstance(run_as, int) or isinstance(run_as, bool):
-        raise TemplateError(
-            f"{where}.run_as_principal_id: must be a numeric principal ID"
-        )
+    for key in ["run_as_principal_id", "on_error_notify_principal_id"]:
+        value = props.get(key, 0)
+        if not isinstance(value, int) or isinstance(value, bool):
+            raise TemplateError(f"{where}.{key}: must be a numeric principal ID")
+    heartbeat = props.get("heartbeat_seconds", 1)
+    if not isinstance(heartbeat, int) or isinstance(heartbeat, bool) or heartbeat < 1:
+        raise TemplateError(f"{where}.heartbeat_seconds: must be a positive integer")
     template = props.get("next_task_template")
     if template is None:
         return
@@ -756,6 +764,10 @@ def build_program(
                     report_schema_id=props.get("report_schema_id"),
                     executor_id=props["executor_id"],
                     run_as_principal_id=props["run_as_principal_id"],
+                    heartbeat_seconds=props.get("heartbeat_seconds"),
+                    on_error_notify_principal_id=props.get(
+                        "on_error_notify_principal_id"
+                    ),
                     assignee_principal_id=assignee(props.get("assignee")),
                     next_task_template=next_task,
                     opts=opts,

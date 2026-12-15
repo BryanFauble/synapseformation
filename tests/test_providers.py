@@ -1468,6 +1468,17 @@ class TestUploadTaskProvider:
             **extra,
         }
 
+    def test_heartbeat_and_error_contact_are_sent_as_integers(self, syn):
+        props = self.props()
+        props["task_properties"].update(
+            heartbeatSeconds=2700.0, onErrorNotifyPrincipalId=3481671.0
+        )
+        UploadTaskProvider().create(props)
+        sent = syn.requests[-1][2]["taskProperties"]
+        keys = ["heartbeatSeconds", "onErrorNotifyPrincipalId"]
+        assert [sent[k] for k in keys] == [2700, 3481671]
+        assert all(type(sent[k]) is int for k in keys)
+
     def test_create_read_update_delete(self, syn):
         provider = UploadTaskProvider()
         created = provider.create(self.props())
